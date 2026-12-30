@@ -1,7 +1,7 @@
 # Backup e recuperação
 
-**Situação:** scripts prontos e restauração ensaiada com dados fictícios. O agendamento **ainda não está ligado**:
-faltam os passos da seção "Ligar". Até lá, o site continua dizendo que não há cópia automática.
+**Situação:** ligado em 29/12/2026, no repositório privado `soleira-backup`. A primeira cópia da produção foi aberta com a
+chave do dono, e a restauração completa foi ensaiada com dados fictícios. Falta o alerta de parada (passo 4).
 
 ## O que o Supabase oferece hoje
 
@@ -25,12 +25,13 @@ contas, criptografa e guarda por 90 dias. No pior caso, perdem-se cerca de 6 hor
 
 ## Ligar (uma vez, por você)
 
-1. Crie as chaves no Git Bash, fora do OneDrive. Ele pede uma senha para a chave: escolha uma forte.
-   ```bash
-   mkdir -p ~/.soleira/backup && cd ~/.soleira/backup
-   MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:4096 -keyout chave-privada.pem -out certificado.pem -days 36500 -subj "/CN=soleira-backup"
+1. Copie `criar-chave.ps1`, `testar.ps1` e `testar.sh` para `C:\Users\SEU-USUARIO\.soleira\backup`, fora do OneDrive, e rode:
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\.soleira\backup\criar-chave.ps1"
    ```
-   Guarde `chave-privada.pem` e a senha dela também num gerenciador de senhas ou pen drive.
+   Ele pede a senha duas vezes e só grava a chave depois de abri-la. Guarde `chave-privada.pem` e a senha também fora do
+   computador. Para trocar de chave, rode de novo e envie o `certificado.pem` novo ao `soleira-backup`: as cópias antigas
+   continuam pedindo a chave antiga.
 2. No GitHub, crie o repositório **privado** `soleira-backup` com:
    - `fazer.sh` e `certificado.pem` na raiz;
    - `workflow.yml` como `.github/workflows/backup.yml`.
@@ -38,7 +39,8 @@ contas, criptografa e guarda por 90 dias. No pior caso, perdem-se cerca de 6 hor
    **Connect**, opção **Session pooler**, com a senha do banco no lugar indicado.
 4. Alerta de parada: crie uma verificação grátis num serviço como o healthchecks.io (período de 6 horas, tolerância de 6
    horas) e guarde o endereço dela no segredo `AVISO_URL`.
-5. Em **Actions → Backup do banco → Run workflow**, rode uma vez. Baixe o arquivo e abra com `abrir.sh`.
+5. Em **Actions → Backup do banco → Run workflow**, rode uma vez. Baixe o arquivo na pasta
+   `.soleira\backup\teste` e rode `testar.ps1`: ele mostra só totais. Repita de tempos em tempos.
 6. Se uma execução falhar, o GitHub manda e-mail para quem criou o agendamento. Confira em **Settings → Notifications → Actions**.
 
 ## Recuperar

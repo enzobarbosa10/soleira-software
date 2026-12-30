@@ -19,8 +19,8 @@ export const LEGAL = {
 };
 
 // Cópia de segurança automática. Mude para true SÓ depois de cumprir backup/LEIAME.md: agendamento ligado
-// na produção e uma cópia real aberta com a sua chave. Landing, dúvidas, privacidade e termos acompanham.
-export const COPIA_AUTOMATICA: boolean = false;
+// na produção e uma cópia real aberta com a sua chave (feito em 29/12/2026). Se o agendamento parar, volte para false. Landing, dúvidas, privacidade e termos acompanham.
+export const COPIA_AUTOMATICA: boolean = true;
 
 // Data da última mudança nos textos
 export const ATUALIZADO_EM = "29 de dezembro de 2026";

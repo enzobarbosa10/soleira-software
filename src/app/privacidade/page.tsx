@@ -249,6 +249,12 @@ const secoes: Secao[] = [
             <strong>Pedido de convite:</strong> não há exclusão automática. Os dados ficam guardados até serem removidos,
             inclusive a seu pedido.
           </li>
+          {COPIA_AUTOMATICA && (
+            <li>
+              <strong>Cópias de segurança:</strong> cada uma é apagada depois de 90 dias. Até lá, um dado já excluído do banco ainda
+              pode existir nas cópias criptografadas.
+            </li>
+          )}
         </ul>
         <h3>Prontuário</h3>
         <p>

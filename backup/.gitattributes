@@ -1,0 +1,2 @@
+# No Windows o Git trocaria as quebras de linha, e o bash não roda scripts assim
+*.sh text eol=lf
