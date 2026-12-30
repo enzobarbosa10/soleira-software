@@ -60,7 +60,7 @@ Observação: o plano gratuito da Vercel (Hobby) é para uso não comercial. Qua
 - A CLI do Supabase fica vinculada ao `soleira-teste`: crie a migração com `npx supabase migration new nome` e confira com `npx supabase db push --remote --dry-run` antes de aplicar. Não use `supabase config push`: o `supabase/config.jsonc` tem valores padrão, que trocariam as configurações de login do projeto.
 - No plano gratuito, o Supabase pausa projetos sem uso. Se o local ou a prévia pararem de conectar, veja no painel se o `soleira-teste` está pausado e reative.
 - Não use `vercel env pull` por cima do `.env.local`: ele apagaria a `SUPABASE_SERVICE_ROLE_KEY`, que não fica na Vercel.
-- As chaves do banco real ficam em `C:\Users\SEU-USUARIO\.soleira\producao.env`, fora do projeto e do OneDrive, que só os comandos `acesso` e `metricas` leem. Para criar contas no banco de teste, use `npm run acesso:teste`.
+- As chaves do banco real ficam em `C:\Users\SEU-USUARIO\.soleira\producao.env`, fora do projeto e do OneDrive, que só os comandos `acesso`, `metricas` e `uso` leem. Para criar contas no banco de teste, use `npm run acesso:teste`.
 
 ## Onde está cada coisa
 
@@ -116,6 +116,7 @@ npm run acesso -- pro ana.souza 30                             # soma 30 dias de
 npm run acesso -- pro ana.souza 30 pago 49,90                  # soma 30 dias pagos (valor total do período)
 npm run acesso -- gratis ana.souza                             # volta para o Grátis, sem apagar nada
 npm run metricas                                               # testes, assinantes, receita e cancelamentos, só em totais
+npm run uso                                                    # uso de cada conta no piloto, sem dados de pacientes
 npm test                                                       # testes automáticos
 ```
 
