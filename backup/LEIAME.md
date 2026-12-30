@@ -1,7 +1,7 @@
 # Backup e recuperação
 
 **Situação:** ligado em 29/12/2026, no repositório privado `soleira-backup`. A primeira cópia da produção foi aberta com a
-chave do dono, e a restauração completa foi ensaiada com dados fictícios. Falta o alerta de parada (passo 4).
+chave do dono, e a restauração completa foi ensaiada com dados fictícios. O alerta de parada (passo 4) também está ligado.
 
 ## O que o Supabase oferece hoje
 
