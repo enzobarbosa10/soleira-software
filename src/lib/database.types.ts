@@ -255,7 +255,20 @@ export type Database = {
         { mensagem: string; pagina?: string | null; tipo: string },
         [ParaProf<"feedbacks">]
       >;
-      lista_de_espera: Table<{ criado_em: string; email: string; id: number }, { email: string; criado_em?: string }>;
+      lista_de_espera: Table<
+        { cidade: string | null; criado_em: string; crp: string | null; email: string; id: number; nome: string | null },
+        { email: string; criado_em?: string }
+      >;
+      recuperacao: Table<
+        { confirmado_em: string | null; email: string | null; novo_email: string | null; profissional_id: string; token_expira: string | null },
+        { profissional_id: string },
+        [ParaProf<"recuperacao">]
+      >;
+      encerramentos: Table<
+        { cancelado_em: string | null; id: string; pedido_em: string; profissional_id: string },
+        { cancelado_em?: string | null; profissional_id?: string },
+        [ParaProf<"encerramentos">]
+      >;
       pacientes: Table<
         Paciente,
         Opt<Paciente, Exclude<keyof Paciente, "nome">>,
@@ -296,6 +309,11 @@ export type Database = {
         Args: { p_fim: string; p_id: string; p_inicio: string; p_modalidade: string; p_valor: number | null };
         Returns: Json;
       };
+      codigos_2fa_restantes: { Args: Record<PropertyKey, never>; Returns: number };
+      confirmar_email_recuperacao: { Args: { p_token: string }; Returns: boolean };
+      estado_do_link: { Args: { p_slug: string }; Returns: string };
+      guardar_codigos_2fa: { Args: { p_hashes: string[] }; Returns: undefined };
+      pedir_convite: { Args: { p_cidade?: string; p_crp: string; p_email: string; p_nome: string }; Returns: undefined };
       cancelar_sessao_publica: { Args: { p_token: string }; Returns: Json };
       criar_sessoes: {
         Args: {

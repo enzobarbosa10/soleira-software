@@ -3,7 +3,8 @@
 //
 //   npm run acesso -- criar <usuario> <senha> "<Nome da psicóloga>"   (já nasce no Pro, de cortesia, por 10 anos)
 //   npm run acesso -- senha <usuario> <nova-senha>
-//   npm run acesso -- listar
+//   npm run acesso -- listar                 (mostra também quem pediu para encerrar a conta)
+//   npm run acesso -- desligar-2fa <usuario> (perdeu o celular e os códigos; confirme antes quem está pedindo)
 //   npm run acesso -- remover <usuario>      (apaga a conta e todos os dados dela; mostra o que será
 //                                             apagado e pede para digitar o usuário de novo)
 //   npm run acesso -- pro <usuario> [dias]              (Pro de cortesia; sem dizer, 30 dias)
@@ -154,6 +155,11 @@ async function principal() {
     console.log(`\n✓ Senha de "${usuario}" trocada.\n`);
   } else if (comando === "listar") {
     const lista = await todos();
+    const { data: pedidos, error: erroPedidos } = await supabase
+      .from("encerramentos")
+      .select("profissional_id, pedido_em")
+      .is("cancelado_em", null);
+    if (erroPedidos) console.warn(`\n! Não foi possível ler os pedidos de encerramento. ${erroPedidos.message}`);
     if (!lista.length) console.log("\nNenhum acesso criado ainda.\n");
     console.log("");
     for (const u of lista) {
@@ -161,9 +167,21 @@ async function principal() {
       const sufixo = `@${DOMINIO}`;
       const quem = u.email?.endsWith(sufixo) ? u.email.slice(0, -sufixo.length) : `${u.email} (conta antiga, por e-mail)`;
       const ultimo = u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleString("pt-BR") : "nunca entrou";
-      console.log(`  ${quem.padEnd(24)} ${nome.padEnd(28)} último acesso: ${ultimo}`);
+      const pedido = pedidos?.find((p) => p.profissional_id === u.id);
+      const aviso = pedido ? `  PEDIU ENCERRAMENTO em ${new Date(pedido.pedido_em).toLocaleDateString("pt-BR")}` : "";
+      console.log(`  ${quem.padEnd(24)} ${nome.padEnd(28)} último acesso: ${ultimo}${aviso}`);
     }
     console.log("");
+  } else if (comando === "desligar-2fa") {
+    const conta = await acharPorUsuario(lerUsuario(args[0]));
+    const { data, error } = await supabase.auth.admin.mfa.listFactors({ userId: conta.id });
+    if (error) parar(error.message);
+    if (!data.factors.length) parar("Essa conta não usa verificação em duas etapas.");
+    for (const f of data.factors) {
+      const { error: erroFator } = await supabase.auth.admin.mfa.deleteFactor({ id: f.id, userId: conta.id });
+      if (erroFator) parar(erroFator.message);
+    }
+    console.log("\n✓ Verificação em duas etapas desligada. A senha continua a mesma.\n");
   } else if (comando === "remover") {
     const usuario = lerUsuario(args[0]);
     if (!process.stdin.isTTY || !process.stdout.isTTY) {
@@ -239,6 +257,7 @@ Como usar:
   npm run acesso -- criar <usuario> <senha> "<Nome>"      já vem com o Pro (cortesia de 10 anos)
   npm run acesso -- senha <usuario> <nova-senha>
   npm run acesso -- listar
+  npm run acesso -- desligar-2fa <usuario>
   npm run acesso -- remover <usuario>
   npm run acesso -- pro <usuario> [dias]                 cortesia (30 dias, se não disser)
   npm run acesso -- pro <usuario> [dias] pago <valor>    pago (valor total pelos dias, ex.: 49,90)

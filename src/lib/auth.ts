@@ -4,13 +4,23 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { linkLogin } from "@/lib/seguranca";
+import { faltaCodigo } from "@/lib/acesso";
+import { destinoSeguro, linkLogin } from "@/lib/seguranca";
 import { createClient } from "@/lib/supabase/server";
 import { falhaPassageira } from "@/lib/supabase/sessao";
 
 // Vai para o login e, depois de entrar, volta para a página atual (o proxy informa qual é)
 async function pedirLogin(): Promise<never> {
   redirect(linkLogin((await headers()).get("x-caminho")));
+}
+
+// Entrou há pouco pelo link de "esqueci minha senha": pode criar a senha nova sem dizer a antiga
+function recemRecuperada(amr: unknown) {
+  const limite = Date.now() / 1000 - 15 * 60;
+  return (
+    Array.isArray(amr) &&
+    amr.some((m) => typeof m === "object" && m && ["otp", "recovery"].includes(m.method) && Number(m.timestamp) > limite)
+  );
 }
 
 export const sessao = cache(async () => {
@@ -22,7 +32,12 @@ export const sessao = cache(async () => {
   if (falhaPassageira(error)) throw new Error(`Não foi possível conferir a sessão (${error?.status ?? "sem código"}).`);
   const id = data?.claims?.sub;
   if (!id) return pedirLogin();
-  return { supabase, id, email: String(data.claims.email ?? "") };
+  // Conta com duas etapas que ainda não digitou o código. O banco também recusa (regra "duas etapas").
+  if (data.claims.aal !== "aal2" && (await faltaCodigo(supabase))) {
+    const destino = destinoSeguro((await headers()).get("x-caminho"));
+    redirect(`/login/codigo${destino === "/app" ? "" : `?voltar=${encodeURIComponent(destino)}`}`);
+  }
+  return { supabase, id, email: String(data.claims.email ?? ""), recuperada: recemRecuperada(data.claims.amr) };
 });
 
 export const perfil = cache(async () => {

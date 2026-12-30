@@ -24,7 +24,7 @@ Variáveis de ambiente: copie `.env.example` para `.env.local` e preencha.
 
 ### Banco de dados (Supabase)
 
-O projeto Supabase se chama **psique** (região São Paulo). As tabelas estão em `supabase/migrations/` e já foram aplicadas nele; num projeto novo, rode os arquivos em ordem no **SQL Editor**.
+São dois projetos Supabase, na região São Paulo: **soleira** (produção, dados reais) e **soleira-teste** (local e prévia). As tabelas estão em `supabase/migrations/`, com os mesmos números de versão do histórico da produção; não renomeie esses arquivos.
 
 - `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` (chave pública `sb_publishable_...`): o sistema inteiro usa só essas. Cada psicóloga só vê os próprios dados por causa das regras de RLS no banco.
 - `SUPABASE_SERVICE_ROLE_KEY`: só o comando `npm run acesso` usa, no seu computador. O site não precisa dela, então não cadastre na Vercel. Pegue em **Project Settings → API Keys → secret**.
@@ -57,6 +57,8 @@ Observação: o plano gratuito da Vercel (Hobby) é para uso não comercial. Qua
 
 - A prévia só abre para quem está logado na sua conta da Vercel.
 - Migração nova: rode primeiro no `soleira-teste`, teste na prévia e só depois rode no `soleira`.
+- A CLI do Supabase fica vinculada ao `soleira-teste`: crie a migração com `npx supabase migration new nome` e confira com `npx supabase db push --remote --dry-run` antes de aplicar. Não use `supabase config push`: o `supabase/config.jsonc` tem valores padrão, que trocariam as configurações de login do projeto.
+- No plano gratuito, o Supabase pausa projetos sem uso. Se o local ou a prévia pararem de conectar, veja no painel se o `soleira-teste` está pausado e reative.
 - Não use `vercel env pull` por cima do `.env.local`: ele apagaria a `SUPABASE_SERVICE_ROLE_KEY`, que não fica na Vercel.
 - As chaves do banco real ficam em `C:\Users\SEU-USUARIO\.soleira\producao.env`, fora do projeto e do OneDrive, que só os comandos `acesso` e `metricas` leem. Para criar contas no banco de teste, use `npm run acesso:teste`.
 
@@ -66,7 +68,11 @@ Observação: o plano gratuito da Vercel (Hobby) é para uso não comercial. Qua
 - `src/app/app/`: o sistema (agenda, pacientes, sessões, financeiro, ajustes)
 - `src/app/agendar/[slug]/`: o link público de agendamento
 - `src/app/responder/[token]/`: o formulário que o paciente responde pelo link
-- `src/app/entrar`, `cadastro`, `recuperar-senha`, `auth/callback`: acesso à conta
+- `src/app/login`, `esqueci-senha`, `redefinir-senha`, `confirmar-email`: acesso à conta
+- `src/app/app/seguranca`, `nova-senha`, `encerrar`: e-mail de recuperação, duas etapas, troca de senha e pedido de encerramento
+- `supabase/functions/conta/`: Edge Function que envia os links por e-mail e aceita os códigos de recuperação
+- `src/content/legal.ts`: responsável, CPF/CNPJ, suporte, encarregado e cidade, usados na Privacidade, nos Termos e no rodapé
+- `backup/`: cópia automática do banco, restauração e ensaio (leia `backup/LEIAME.md`)
 - `src/actions/`: tudo o que grava no banco (cada ação confere quem está logada)
 - `src/lib/`: sessão (`auth.ts`), datas no fuso da psicóloga (`datas.ts`), horários livres (`horarios.ts`)
 - `src/components/app/`: peças visuais do sistema
@@ -116,4 +122,14 @@ npm test                                                       # testes automát
 Depois de entrar, a pessoa pode trocar a própria senha em Ajustes.
 
 Por dentro, cada usuário é um e-mail `@usuarios.soleira.invalid`, final reservado que ninguém pode registrar.
-Esses endereços não recebem mensagens: quem esquecer a senha precisa que você troque pelo comando acima.
+Esses endereços não recebem mensagens. Por isso a recuperação usa outro e-mail, que a pessoa cadastra em
+**Ajustes → Segurança** e confirma por link.
+
+### Ligar a recuperação de senha por e-mail
+
+1. Aplique as migrações e publique a função no banco: `npx supabase functions deploy conta --no-verify-jwt`.
+2. Crie os segredos da função: `RESEND_API_KEY`, `EMAIL_REMETENTE` (de um domínio seu verificado no Resend) e `SITE_URL`.
+3. Só depois, cadastre `RECUPERACAO_POR_EMAIL=1` na Vercel. Sem ela, a tela orienta a falar com o suporte.
+
+Quem perder o celular e os códigos de recuperação das duas etapas precisa de você, depois de conferir quem é:
+`npm run acesso -- desligar-2fa ana.souza`. Os pedidos de encerramento aparecem em `npm run acesso -- listar`.

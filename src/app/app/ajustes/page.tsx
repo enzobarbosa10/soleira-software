@@ -35,9 +35,12 @@ const EM_BREVE = [
 
 export default async function Page() {
   const { supabase, email } = await sessao();
-  const eu = await perfil();
-  const { ativo: proAtivo, emTeste, erro: erroPlano } = await plano();
-  const { data: horarios, error } = await supabase.from("disponibilidade").select("id, dia_semana, inicio, fim").order("inicio");
+  // Juntas, para a tela esperar uma ida ao banco em vez de três
+  const [eu, { ativo: proAtivo, emTeste, erro: erroPlano }, { data: horarios, error }] = await Promise.all([
+    perfil(),
+    plano(),
+    supabase.from("disponibilidade").select("id, dia_semana, inicio, fim").order("inicio"),
+  ]);
   if (error) throw new Error("Não foi possível carregar os ajustes.");
   const link = `${SITE_URL}/agendar/${eu.slug}`;
 
@@ -264,8 +267,8 @@ export default async function Page() {
               Entrou como <span className="font-semibold text-ink">{usuarioDoEmail(email)}</span>
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link href="/app/nova-senha" className={botao.secundario}>
-                Trocar senha
+              <Link href="/app/seguranca" className={botao.secundario}>
+                Senha e segurança
               </Link>
               <Link href="/app/dados" className={botao.secundario}>
                 Seus dados
@@ -277,11 +280,10 @@ export default async function Page() {
               </form>
             </div>
             <p className="mt-4 text-sm text-ink-soft">
-              Para excluir a conta e os dados,{" "}
-              <Link href="/app/feedback?de=/app/ajustes" className="font-semibold underline">
-                peça pelo feedback
+              Vai deixar a Soleira?{" "}
+              <Link href="/app/encerrar" className="inline-flex min-h-11 items-center font-semibold underline">
+                Encerrar conta
               </Link>
-              .
             </p>
           </Cartao>
         </div>

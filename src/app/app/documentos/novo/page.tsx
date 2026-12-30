@@ -6,7 +6,7 @@ import { ConvitePro } from "@/components/app/pro";
 import { Cabecalho, Campo, CampoEscolha, CampoTexto, Cartao, botao } from "@/components/app/ui";
 import { perfil, sessao } from "@/lib/auth";
 import { dataNumerica, hoje, noFuso } from "@/lib/datas";
-import { MODELOS_DOC, preencher, valorPorExtenso } from "@/lib/documentos";
+import { ajustarModelo, MODELOS_DOC, preencher, valorPorExtenso } from "@/lib/documentos";
 import { STATUS_SESSAO, reais } from "@/lib/formato";
 import { plano } from "@/lib/pro";
 
@@ -18,9 +18,21 @@ export default async function Page({ searchParams }: PageProps<"/app/documentos/
   const { supabase } = await sessao();
   const eu = await perfil();
   const sp = await searchParams;
-  const pacienteId = um(sp.paciente);
-  const sessaoId = um(sp.sessao);
-  const camposSessao = "id, inicio, fim, status, valor, pagamentos(valor, status)";
+  const camposSessao = "id, inicio, fim, status, valor, pagamentos(valor, status, pago_em)";
+
+  // Vindo de "Emitir recibo" numa cobrança: ela diz o paciente, a sessão, o valor e a data
+  const { data: cobranca, error: erroCobranca } = um(sp.pagamento)
+    ? await supabase.from("pagamentos").select("id, paciente_id, sessao_id, valor, status, pago_em").eq("id", um(sp.pagamento)).maybeSingle()
+    : { data: null, error: null };
+  if (erroCobranca?.code === "22P02" || (um(sp.pagamento) && !erroCobranca && !cobranca)) notFound();
+  if (erroCobranca) {
+    console.error("documentos.novo.cobranca", erroCobranca.code);
+    throw new Error("Não foi possível carregar a cobrança do recibo.");
+  }
+  const pacienteId = cobranca?.paciente_id ?? um(sp.paciente);
+  const sessaoId = um(sp.sessao) || (cobranca?.sessao_id ?? "");
+  // Só a cobrança avulsa continua valendo por conta própria; a de sessão vem junto com a sessão
+  const avulsa = cobranca && !sessaoId ? cobranca : null;
 
   const [{ data: p, error: erroPaciente }, { data: sessoes, error: erroSessoes }, { data: dela, error: erroModelos }, { ativo }] = await Promise.all([
     supabase.from("pacientes").select("id, nome").eq("id", pacienteId).maybeSingle(),
@@ -69,11 +81,12 @@ export default async function Page({ searchParams }: PageProps<"/app/documentos/
   const modelo = modelos.find((m) => m.chave === um(sp.modelo)) ?? modelos[0];
   const s = sessoes?.find((x) => x.id === sessaoId);
   const ini = s && noFuso(s.inicio, eu.fuso);
-  const pagamento = [s?.pagamentos ?? []].flat()[0];
+  const pagamento = avulsa ?? [s?.pagamentos ?? []].flat()[0];
   const valor = pagamento?.valor ?? s?.valor;
   const hojeData = hoje(eu.fuso);
+  const dataDocumento = (modelo.chave === "recibo" && pagamento?.pago_em) || hojeData;
 
-  const corpo = preencher(modelo.corpo, {
+  const corpo = preencher(ajustarModelo(modelo.corpo, { crp: !!eu.crp, sessao: !!s || !avulsa }), {
     paciente: p.nome,
     data_sessao: ini && dataNumerica(ini.data),
     hora_inicio: ini?.hora,
@@ -87,7 +100,7 @@ export default async function Page({ searchParams }: PageProps<"/app/documentos/
 
   const avisos: string[] = [];
   if (modelo.chave === "recibo") {
-    if (s && pagamento?.status !== "pago") avisos.push("Esta sessão ainda não está marcada como paga.");
+    if ((s || avulsa) && pagamento?.status !== "pago") avisos.push("Este pagamento ainda não está registrado como recebido.");
     avisos.push(
       "Se você atende como pessoa física, o recibo que vale para o imposto de renda é o do Receita Saúde. Este serve como comprovante para o paciente.",
     );
@@ -108,6 +121,7 @@ export default async function Page({ searchParams }: PageProps<"/app/documentos/
           <Cartao titulo="O que emitir">
             <form action="/app/documentos/novo" className="grid gap-4 sm:grid-cols-2">
               <input type="hidden" name="paciente" value={p.id} />
+              {avulsa && <input type="hidden" name="pagamento" value={avulsa.id} />}
               <CampoEscolha rotulo="Modelo" name="modelo" key={`m-${modelo.chave}`} defaultValue={modelo.chave}>
                 {modelos.map((m) => (
                   <option key={m.chave} value={m.chave}>
@@ -139,7 +153,7 @@ export default async function Page({ searchParams }: PageProps<"/app/documentos/
               ))}
             </ul>
             <Formulario
-              key={`${modelo.chave}-${s?.id}`}
+              key={`${modelo.chave}-${s?.id}-${avulsa?.id}`}
               acao={emitirDocumento.bind(null, p.id, s?.id ?? null)}
               className="space-y-4"
             >
@@ -152,7 +166,7 @@ export default async function Page({ searchParams }: PageProps<"/app/documentos/
                 defaultValue={corpo}
                 dica="Troque o que estiver entre colchetes. Seu nome, CRP e a linha de assinatura entram no fim da folha."
               />
-              <Campo rotulo="Data do documento" name="emitido_em" type="date" defaultValue={hojeData} className="w-44" />
+              <Campo rotulo="Data do documento" name="emitido_em" type="date" defaultValue={dataDocumento} className="w-44" />
               <Enviar enviando="Emitindo…">Emitir documento</Enviar>
               <p className="text-sm text-ink-soft">Depois de emitido, o texto não muda. Se sair errado, cancele e emita outro.</p>
             </Formulario>

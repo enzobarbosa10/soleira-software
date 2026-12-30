@@ -5,8 +5,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { perfil, sessao } from "@/lib/auth";
-import { dataValida, horaValida, instante, somarDias } from "@/lib/datas";
-import { ERRO_GERAL, falha, sucesso, type Estado } from "@/lib/estado";
+import { dataValida, diaLongo, hoje, horaValida, instante, noFuso, somarDias } from "@/lib/datas";
+import { ERRO_GERAL, falha, perguntar, sucesso, type Estado } from "@/lib/estado";
 import { lerValor, texto } from "@/lib/formato";
 
 const OCUPADO = "Esse horário já está ocupado por outra sessão. Escolha outro.";
@@ -38,6 +38,16 @@ function lerHorario(fd: FormData, fuso: string) {
   return { data, hora, duracao, valor, modalidade, inicio: instante(data, hora, fuso) };
 }
 
+// Registrar o que já aconteceu é permitido, mas pede um sim: quase sempre é a data digitada errado
+function avisoPassado(h: { data?: string; inicio?: Date }, fuso: string) {
+  if (!h.data || !h.inicio || h.inicio.getTime() >= Date.now()) return null;
+  return perguntar({
+    pergunta: `${h.data < hoje(fuso) ? "Essa data" : "Esse horário"} já passou. Registrar mesmo assim?`,
+    botao: "Registrar mesmo assim",
+    desistir: "Corrigir",
+  });
+}
+
 export async function criarSessao(_: Estado, fd: FormData): Promise<Estado> {
   const { supabase } = await sessao();
   const eu = await perfil();
@@ -49,6 +59,9 @@ export async function criarSessao(_: Estado, fd: FormData): Promise<Estado> {
   const novo = escolhido === "novo" || !escolhido;
   const nome = novo ? texto(fd, "novo_nome", 120) : "";
   if (novo && !nome) return falha(escolhido === "novo" ? "Digite o nome do paciente novo." : "Escolha o paciente.");
+
+  const passado = fd.get("confirmado") ? null : avisoPassado(h, eu.fuso);
+  if (passado) return passado;
 
   // Uma data por semana. A que estiver ocupada fica de fora; se nenhuma couber, nada é gravado.
   const semanas = Math.min(Math.max(Math.trunc(Number(fd.get("repetir") ?? 1)) || 1, 1), 26);
@@ -85,6 +98,13 @@ export async function alterarSessao(id: string, _: Estado, fd: FormData): Promis
   const h = lerHorario(fd, eu.fuso);
   if (h.erro || !h.inicio) return falha(h.erro ?? ERRO_GERAL);
 
+  const passado = fd.get("confirmado") ? null : avisoPassado(h, eu.fuso);
+  if (passado) {
+    // Só pergunta se o horário mudou: corrigir o valor de uma sessão antiga é rotina
+    const { data: atual } = await supabase.from("sessoes").select("inicio").eq("id", id).maybeSingle();
+    if (!atual || new Date(atual.inicio).getTime() !== h.inicio.getTime()) return passado;
+  }
+
   const fim = new Date(h.inicio.getTime() + h.duracao * 60_000);
   const { data, error } = await supabase.rpc("alterar_sessao", {
     p_id: id,
@@ -120,9 +140,26 @@ const MENSAGENS: Record<string, string> = {
 
 // A situação vem do botão tocado: um formulário só, para a mensagem continuar na tela quando os botões mudam
 export async function mudarStatus(id: string, _: Estado, fd: FormData): Promise<Estado> {
-  const status = String(fd.get("status") ?? "");
+  const confirmado = fd.get("confirmado");
+  const status = String(confirmado ?? fd.get("status") ?? "");
   if (!Object.hasOwn(MENSAGENS, status)) return falha(ERRO_GERAL);
   const { supabase } = await sessao();
+  if (status === "cancelada" && !confirmado) {
+    const { data: s, error } = await supabase.from("sessoes").select("inicio, pacientes(nome)").eq("id", id).maybeSingle();
+    if (error) {
+      console.error("sessoes.status.ler", error.code);
+      return falha(ERRO_GERAL);
+    }
+    if (!s) return falha(SUMIU);
+    const l = noFuso(s.inicio, (await perfil()).fuso);
+    return perguntar({
+      pergunta: `Cancelar a sessão de ${s.pacientes?.nome ?? "paciente"}, ${diaLongo(l.data)}, às ${l.hora}? O horário fica livre.`,
+      botao: "Sim, cancelar sessão",
+      valor: "cancelada",
+      desistir: "Manter sessão",
+      perigo: true,
+    });
+  }
   const { data, error } = await supabase.rpc("mudar_status_sessao", { p_id: id, p_status: status });
   const r = data as Resposta | null;
   if (r?.erro === "ocupado") return falha("Esse horário foi ocupado por outra sessão. Remarque para outro horário.");

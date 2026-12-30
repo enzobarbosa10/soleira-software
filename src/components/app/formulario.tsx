@@ -2,7 +2,7 @@
 
 // Formulário que envia para uma ação do servidor sem apagar o que foi digitado quando dá erro.
 // Mostra a mensagem de erro ou de sucesso e leva o foco até ela.
-import { createContext, startTransition, use, useActionState, useEffect, useRef } from "react";
+import { createContext, startTransition, use, useActionState, useEffect, useRef, useState } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { ERRO_GERAL, falha, type Estado } from "@/lib/estado";
 import { botao } from "@/components/app/ui";
@@ -27,11 +27,14 @@ export function Formulario({ acao, children, className, limparAoSalvar, ...resto
       return falha(ERRO_GERAL); // internet caiu: o texto digitado continua na tela
     }
   }, {});
+  // Pergunta que a pessoa dispensou, para não ficar na tela
+  const [dispensada, setDispensada] = useState<number>();
+  const pergunta = estado.vez === dispensada ? undefined : estado.confirmar;
   const form = useRef<HTMLFormElement>(null);
   const aviso = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
-    if (estado.erro) aviso.current?.focus();
+    if (estado.erro || estado.confirmar) aviso.current?.focus();
     if (estado.ok && limparAoSalvar) form.current?.reset();
   }, [estado, limparAoSalvar]);
 
@@ -53,15 +56,33 @@ export function Formulario({ acao, children, className, limparAoSalvar, ...resto
         tabIndex={-1}
         aria-live="polite"
         className={
-          estado.erro
-            ? "mt-3 rounded-controle bg-[#fde8e6] px-3 py-2 text-[15px] font-semibold text-[#8c1d15] outline-none"
-            : estado.ok
-              ? "mt-3 text-[15px] font-semibold text-tinta"
-              : "sr-only"
+          pergunta
+            ? "mt-3 rounded-controle bg-gratis px-3 py-2 font-semibold text-ink outline-none"
+            : estado.erro
+              ? "mt-3 rounded-controle bg-[#fde8e6] px-3 py-2 text-[15px] font-semibold text-[#8c1d15] outline-none"
+              : estado.ok
+                ? "mt-3 text-[15px] font-semibold text-tinta"
+                : "sr-only"
         }
       >
-        {estado.erro ?? estado.ok ?? ""}
+        {estado.erro ?? pergunta?.pergunta ?? estado.ok ?? ""}
       </p>
+      {pergunta && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            type="submit"
+            name="confirmado"
+            value={pergunta.valor ?? "1"}
+            disabled={pendente}
+            className={`${pergunta.perigo ? botao.perigo : botao.secundario} w-full sm:w-auto`}
+          >
+            {pendente ? "Salvando…" : pergunta.botao}
+          </button>
+          <button type="button" disabled={pendente} onClick={() => setDispensada(estado.vez)} className={botao.discreto}>
+            {pergunta.desistir ?? "Voltar"}
+          </button>
+        </div>
+      )}
     </form>
   );
 }

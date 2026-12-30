@@ -1,0 +1,6 @@
+# Nunca versionar cópias nem chaves
+*.dump
+*.cms
+*.pem
+*.sha256
+saida/

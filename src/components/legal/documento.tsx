@@ -91,10 +91,10 @@ export function Documento({
 }
 
 // Dado do dono, ou "a definir" enquanto não existir
-export function Valor({ de }: { de: "responsavel" | "documento" | "email" | "encarregado" | "prazoGuarda" }) {
+export function Valor({ de }: { de: "responsavel" | "documento" | "cidadeUf" | "emailSuporte" | "encarregado" | "prazoGuarda" }) {
   const v = LEGAL[de];
   if (!v) return <strong>a definir</strong>;
-  return de === "email" ? <a href={`mailto:${v}`}>{v}</a> : v;
+  return de === "emailSuporte" ? <a href={`mailto:${v}`}>{v}</a> : v;
 }
 
 export function Contato() {
@@ -107,10 +107,13 @@ export function Contato() {
         CPF ou CNPJ: <Valor de="documento" />
       </li>
       <li>
-        E-mail: <Valor de="email" />
+        Cidade e estado: <Valor de="cidadeUf" />
       </li>
       <li>
-        Encarregado pelos dados: <Valor de="encarregado" />
+        E-mail de suporte: <Valor de="emailSuporte" />
+      </li>
+      <li>
+        Encarregado pelos dados (DPO): <Valor de="encarregado" />
       </li>
     </ul>
   );

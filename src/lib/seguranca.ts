@@ -50,7 +50,7 @@ export function cabecalhosSeguranca(dev: boolean) {
     {
       // O endereço dessas páginas é uma chave: não vai para outros sites nem para buscadores.
       // Fica por último porque, no Next, a última regra vence.
-      source: "/(responder|sessao|auth)/:path*",
+      source: "/(responder|sessao|redefinir-senha|confirmar-email)/:path*",
       headers: [
         { key: "Referrer-Policy", value: "no-referrer" },
         { key: "X-Robots-Tag", value: "noindex, nofollow" },

@@ -26,6 +26,9 @@ export function Agendador({
 }) {
   const [escolhido, setEscolhido] = useState<Escolha | null>(null);
   const [estado, despachar, pendente] = useActionState(acao, {});
+  // O erro some quando a pessoa mexe no formulário ou envia de novo; só o da última resposta aparece
+  const [corrigido, setCorrigido] = useState<number>();
+  const erro = pendente || corrigido === estado.vez ? undefined : estado.erro;
   const formRef = useRef<HTMLDivElement>(null);
   const avisoRef = useRef<HTMLParagraphElement>(null);
   const prontoRef = useRef<HTMLDivElement>(null);
@@ -75,6 +78,7 @@ export function Agendador({
         escolhido={escolhido}
         aoEscolher={(e) => {
           setEscolhido(e);
+          setCorrigido(estado.vez);
           if (e) requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
         }}
       />
@@ -87,6 +91,7 @@ export function Agendador({
           <form
             noValidate
             className="mt-4 space-y-4"
+            onChange={() => setCorrigido(estado.vez)}
             onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
@@ -138,9 +143,9 @@ export function Agendador({
               ref={avisoRef}
               tabIndex={-1}
               aria-live="polite"
-              className={estado.erro ? "rounded-controle bg-[#fde8e6] px-3 py-2 text-[15px] font-semibold text-[#8c1d15] outline-none" : "sr-only"}
+              className={erro ? "rounded-controle bg-[#fde8e6] px-3 py-2 text-[15px] font-semibold text-[#8c1d15] outline-none" : "sr-only"}
             >
-              {estado.erro ?? ""}
+              {erro ?? ""}
             </p>
             <a
               href="/privacidade"

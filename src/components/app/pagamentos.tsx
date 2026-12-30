@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { desfazerPago, excluirCobranca, marcarPago } from "@/actions/financeiro";
 import { Enviar, Formulario } from "@/components/app/formulario";
-import { Campo, CampoEscolha, Selo } from "@/components/app/ui";
+import { botao, Campo, CampoEscolha, Selo } from "@/components/app/ui";
 import { dataNumerica, hoje } from "@/lib/datas";
 import { FORMAS, reais } from "@/lib/formato";
 
@@ -94,11 +94,16 @@ export function ListaPagamentos({
               </Formulario>
             </details>
           ) : (
-            <Formulario acao={desfazerPago.bind(null, g.id)} className="mt-1">
-              <Enviar variante="discreto" enviando="Desfazendo…" className="-ml-3">
-                Desfazer pagamento
-              </Enviar>
-            </Formulario>
+            <div className="mt-1 flex flex-wrap items-start gap-x-2">
+              <Link href={`/app/documentos/novo?modelo=recibo&pagamento=${g.id}`} className={`${botao.discreto} -ml-3`}>
+                Emitir recibo
+              </Link>
+              <Formulario acao={desfazerPago.bind(null, g.id)}>
+                <Enviar variante="discreto" enviando="Desfazendo…">
+                  Desfazer pagamento
+                </Enviar>
+              </Formulario>
+            </div>
           )}
         </li>
       ))}

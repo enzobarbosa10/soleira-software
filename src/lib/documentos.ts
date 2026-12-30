@@ -8,7 +8,7 @@ export const MODELOS_DOC: Record<"recibo" | "declaracao", ModeloDoc> = {
   recibo: {
     titulo: "Recibo de pagamento",
     corpo:
-      "Recebi de {{paciente}} a quantia de {{valor}} ({{valor_extenso}}), referente ao atendimento psicológico realizado em {{data_sessao}}.",
+      "Eu, {{profissional}}, CRP {{crp}}, recebi de {{paciente}} a quantia de {{valor}} ({{valor_extenso}}), referente ao atendimento psicológico realizado em {{data_sessao}}.",
   },
   declaracao: {
     titulo: "Declaração de comparecimento",
@@ -42,6 +42,15 @@ export function preencher(corpo: string, valores: Valores) {
       ? valores[chave as keyof typeof CAMPOS] || `[${CAMPOS[chave as keyof typeof CAMPOS]}]`
       : tudo,
   );
+}
+
+// Tira do texto o que não existe neste caso, para não sobrar espaço entre colchetes: CRP vazio em Ajustes
+// e cobrança avulsa, que não tem sessão
+export function ajustarModelo(corpo: string, tem: { crp: boolean; sessao: boolean }) {
+  let texto = corpo;
+  if (!tem.crp) texto = texto.replace(", CRP {{crp}}", "");
+  if (!tem.sessao) texto = texto.replace(" realizado em {{data_sessao}}", "");
+  return texto;
 }
 
 // Primeiro espaço que ficou sem preencher, ou null

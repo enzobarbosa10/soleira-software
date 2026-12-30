@@ -17,7 +17,7 @@ export function supabaseConfig() {
 export async function createClient() {
   const { url, key } = supabaseConfig();
   const cookieStore = await cookies();
-  return createServerClient<Database>(url, key, {
+  const cliente = createServerClient<Database>(url, key, {
     cookieOptions: OPCOES_COOKIE,
     cookies: {
       getAll() {
@@ -32,6 +32,10 @@ export async function createClient() {
       },
     },
   });
+  // Ler do cookie se a conta tem duas etapas gera um aviso do Supabase a cada página. Aqui o dado só escolhe a
+  // tela: quem nega o acesso é o banco, pela regra "duas etapas".
+  (cliente.auth as unknown as { suppressGetSessionWarning: boolean }).suppressGetSessionWarning = true;
+  return cliente;
 }
 
 // Cliente sem sessão, para o link público de agendamento (só chama as funções públicas do banco)

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MODELOS_DOC, campoDesconhecido, faltando, preencher, valorPorExtenso } from "@/lib/documentos";
+import { MODELOS_DOC, ajustarModelo, campoDesconhecido, faltando, preencher, valorPorExtenso } from "@/lib/documentos";
 
 test("valor por extenso", () => {
   const casos = [
@@ -38,15 +38,31 @@ test("valor por extenso não perde centavo por arredondamento", () => {
 });
 
 test("preenche o recibo inteiro", () => {
-  const texto = preencher(MODELOS_DOC.recibo.corpo, {
+  const texto = preencher(ajustarModelo(MODELOS_DOC.recibo.corpo, { crp: true, sessao: true }), {
     paciente: "Fulana de Teste",
+    profissional: "Psicóloga de Teste",
+    crp: "00/00000",
     valor: "R$ 150,00",
     valor_extenso: valorPorExtenso(150),
     data_sessao: "24 de dezembro de 2026",
   });
   assert.equal(
     texto,
-    "Recebi de Fulana de Teste a quantia de R$ 150,00 (cento e cinquenta reais), referente ao atendimento psicológico realizado em 24 de dezembro de 2026.",
+    "Eu, Psicóloga de Teste, CRP 00/00000, recebi de Fulana de Teste a quantia de R$ 150,00 (cento e cinquenta reais), referente ao atendimento psicológico realizado em 24 de dezembro de 2026.",
+  );
+  assert.equal(faltando(texto), null);
+});
+
+test("recibo de cobrança avulsa, com CRP vazio, não deixa espaço para preencher", () => {
+  const texto = preencher(ajustarModelo(MODELOS_DOC.recibo.corpo, { crp: false, sessao: false }), {
+    paciente: "Fulana de Teste",
+    profissional: "Psicóloga de Teste",
+    valor: "R$ 80,00",
+    valor_extenso: valorPorExtenso(80),
+  });
+  assert.equal(
+    texto,
+    "Eu, Psicóloga de Teste, recebi de Fulana de Teste a quantia de R$ 80,00 (oitenta reais), referente ao atendimento psicológico.",
   );
   assert.equal(faltando(texto), null);
 });

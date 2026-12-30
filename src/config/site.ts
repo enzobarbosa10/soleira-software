@@ -1,4 +1,5 @@
 // Configurações da marca: troque aqui e o site inteiro acompanha.
+// Responsável, e-mail de suporte e outros dados legais ficam em src/content/legal.ts.
 type SiteConfig = {
   name: string;
   headline: string;
@@ -9,7 +10,7 @@ type SiteConfig = {
   whatsappMessage: string;
   proPrice: number;
   trialDays: number;
-  contactEmail: string;
+  prazoConvite: string;
 };
 
 export const SITE: SiteConfig = {
@@ -29,8 +30,9 @@ export const SITE: SiteConfig = {
   // Plano Pro
   proPrice: 49,
   trialDays: 7,
-  // E-mail de contato. Vazio = o link fica escondido.
-  contactEmail: "",
+  // Prazo de resposta ao pedido de convite. Complete a frase "Respondemos ...". Ex.: "em até 3 dias úteis".
+  // Vazio = o formulário diz que ainda não há prazo definido. Só preencha o que der para cumprir.
+  prazoConvite: "",
 };
 
 // Trava: ainda não existe a rota /cadastro. Para abrir, crie a rota, troque o pedido de convite (Signup, em

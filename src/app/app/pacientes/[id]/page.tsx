@@ -33,6 +33,7 @@ export default async function Page({ params, searchParams }: PageProps<"/app/pac
     { data: p, error: erroPaciente },
     { data: proximas, error: erroProximas },
     { data: passadas, error: erroPassadas },
+    { data: canceladas, error: erroCanceladas },
     { data: registros, error: erroLeitura, count: totalRegistros },
     { data: pagamentos, error: erroPagamentos },
     { data: documentos, error: erroDocumentos },
@@ -55,6 +56,14 @@ export default async function Page({ params, searchParams }: PageProps<"/app/pac
       .eq("paciente_id", id)
       .lt("inicio", agora)
       .order("inicio", { ascending: false })
+      .limit(12),
+    supabase
+      .from("sessoes")
+      .select("id, inicio, status")
+      .eq("paciente_id", id)
+      .eq("status", "cancelada")
+      .gte("inicio", agora)
+      .order("inicio")
       .limit(12),
     supabase
       .from("registros")
@@ -89,6 +98,7 @@ export default async function Page({ params, searchParams }: PageProps<"/app/pac
     paciente: erroPaciente,
     proximas: erroProximas,
     passadas: erroPassadas,
+    canceladas: erroCanceladas,
     registros: erroRegistros,
     pagamentos: erroPagamentos,
     documentos: erroDocumentos,
@@ -319,6 +329,17 @@ export default async function Page({ params, searchParams }: PageProps<"/app/pac
               <div className="mt-5">
                 <Falhou>Não foi possível carregar as sessões anteriores.</Falhou>
               </div>
+            )}
+            {erroCanceladas && (
+              <div className="mt-5">
+                <Falhou>Não foi possível carregar as sessões canceladas.</Falhou>
+              </div>
+            )}
+            {!!canceladas?.length && (
+              <>
+                <h3 className="mb-2 mt-5 text-[15px] font-bold">Canceladas que ainda iam acontecer</h3>
+                <ListaSessoes sessoes={canceladas} fuso={eu.fuso} />
+              </>
             )}
             {!!passadas?.length && (
               <>

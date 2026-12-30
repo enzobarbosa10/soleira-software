@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Contato, Documento, Valor, type Secao } from "@/components/legal/documento";
 import { SITE, brl } from "@/config/site";
-import { PRELIMINAR } from "@/content/legal";
+import { COPIA_AUTOMATICA, PRELIMINAR } from "@/content/legal";
 
 export const metadata: Metadata = {
   title: "Termos de uso",
@@ -61,11 +61,12 @@ const secoes: Secao[] = [
       <>
         <p>
           Hoje as contas são criadas por quem administra a {SITE.name}. Não há cadastro aberto. Você recebe um usuário e uma
-          senha e pode trocar a senha em <Link href="/app/ajustes">Ajustes</Link>.
+          senha e pode trocar a senha em <Link href="/app/seguranca">Segurança</Link>, dentro de Ajustes.
         </p>
         <ul>
           <li>A conta é individual. Não divida o acesso, porque quem entra vê todos os prontuários.</li>
           <li>Use uma senha que só você conheça e saia da conta em aparelhos de outras pessoas.</li>
+          <li>Ligue a verificação em duas etapas e guarde os códigos de recuperação em lugar seguro.</li>
           <li>Se desconfiar que alguém entrou, troque a senha e avise pelo feedback.</li>
         </ul>
       </>
@@ -133,7 +134,16 @@ const secoes: Secao[] = [
           Tenha outra forma de consultar os horários e contatos do dia.
         </p>
         <p>
-          <strong>O banco de dados não tem cópia de segurança automática.</strong> Uma falha grave pode causar perda de dados.
+          {COPIA_AUTOMATICA ? (
+            <>
+              O banco de dados tem cópia de segurança automática, mas o que foi escrito depois da última cópia pode se perder numa
+              falha grave.
+            </>
+          ) : (
+            <>
+              <strong>O banco de dados não tem cópia de segurança automática.</strong> Uma falha grave pode causar perda de dados.
+            </>
+          )}{" "}
           Baixe os seus com frequência em <Link href="/app/dados">Seus dados</Link> e guarde o arquivo em lugar protegido, porque
           ele contém dados de saúde.
         </p>
@@ -152,8 +162,11 @@ const secoes: Secao[] = [
             Primeiro, baixe tudo em <Link href="/app/dados">Seus dados</Link> e confira o arquivo. A guarda do prontuário continua
             sendo sua.
           </li>
-          <li>Depois, peça a exclusão pelo feedback, dentro do sistema.</li>
-          <li>A exclusão apaga do banco a conta e tudo que está nela. Não dá para desfazer.</li>
+          <li>
+            Depois, faça o pedido em <Link href="/app/encerrar">Encerrar conta</Link>. Ele fica registrado, e nada é apagado
+            automaticamente.
+          </li>
+          <li>Se a exclusão for feita, ela apaga do banco a conta e tudo que está nela. Não dá para desfazer.</li>
         </ul>
         <p>
           Prazo de guarda depois de encerrar a conta: <Valor de="prazoGuarda" />.

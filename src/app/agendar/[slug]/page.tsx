@@ -36,7 +36,20 @@ export default async function Page({ params }: PageProps<"/agendar/[slug]">) {
   const { slug } = await params;
   await connection();
   const agenda = await carregar(slug);
-  if (!agenda) notFound();
+  if (!agenda) {
+    // Diz só se o endereço existe, nunca de quem é
+    const { data: estado } = await createPublicClient().rpc("estado_do_link", { p_slug: slug });
+    if (estado !== "fechado") notFound();
+    return (
+      <main id="conteudo" className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-5">
+        <h1 className="font-display text-4xl font-extrabold tracking-[-0.03em]">Agenda fechada no momento</h1>
+        <p className="mt-3 text-lg text-ink-soft">
+          O endereço está certo, mas não está recebendo agendamentos agora. Tente mais tarde ou fale direto com quem enviou o
+          link.
+        </p>
+      </main>
+    );
+  }
 
   const nome = agenda.nome || "Consultório";
 

@@ -1,0 +1,45 @@
+# Agendamento do backup. Vai no repositório PRIVADO soleira-backup, em .github/workflows/backup.yml (veja LEIAME.md).
+# Nunca no repositório do site, que é público.
+name: Backup do banco
+
+on:
+  schedule:
+    - cron: "23 3,9,15,21 * * *" # quatro vezes por dia, em UTC (0h23, 6h23, 12h23 e 18h23 em Brasília)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Instalar o pg_dump da versão do banco
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
+          sudo apt-get install -y postgresql-client-17 > /dev/null
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Copiar e criptografar
+        env:
+          BANCO_URL: ${{ secrets.BANCO_URL }}
+        run: bash fazer.sh certificado.pem saida
+      - name: Guardar por 90 dias
+        uses: actions/upload-artifact@v4
+        with:
+          name: copia-${{ github.run_id }}
+          path: saida/
+          retention-days: 90
+          if-no-files-found: error
+      # Alerta se o backup PARAR de rodar (o GitHub só avisa quando ele roda e falha)
+      - name: Avisar que deu certo
+        env:
+          AVISO_URL: ${{ secrets.AVISO_URL }}
+        run: |
+          if [ -n "$AVISO_URL" ]; then curl -fsS --retry 3 "$AVISO_URL" > /dev/null; else echo "::warning::AVISO_URL vazio: sem alerta se o backup parar de rodar"; fi

@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Contato, Documento, Valor, type Secao } from "@/components/legal/documento";
 import { SITE } from "@/config/site";
-import { PRELIMINAR } from "@/content/legal";
+import { COPIA_AUTOMATICA, PRELIMINAR } from "@/content/legal";
 
 export const metadata: Metadata = {
   title: "Política de privacidade",
@@ -61,7 +61,7 @@ const secoes: Secao[] = [
             operadora: guarda e mostra os dados para que ela use o sistema.
           </li>
           <li>
-            <strong>Dados da conta da psicóloga, dos feedbacks e da lista de espera:</strong> a {SITE.name} é a
+            <strong>Dados da conta da psicóloga, dos feedbacks e dos pedidos de convite:</strong> a {SITE.name} é a
             controladora.
           </li>
         </ul>
@@ -82,6 +82,14 @@ const secoes: Secao[] = [
             CRP, apresentação, horários de atendimento, folgas, valor da sessão e chave Pix, quando ela preenche. Com o link
             de agendamento ligado, nome, CRP, apresentação e horários ficam visíveis para quem o abrir.
           </li>
+          <li>
+            E-mail de recuperação, quando ela cadastra. Serve só para enviar o link de nova senha e avisos de segurança da conta.
+          </li>
+          <li>
+            Se ela liga a verificação em duas etapas, a chave do aplicativo e os códigos de recuperação. Dos códigos fica só um
+            resumo que não permite descobri-los.
+          </li>
+          <li>Pedido de encerramento da conta, com a data.</li>
           <li>Plano da conta, uso do teste do Pro e interesse em assinar.</li>
           <li>Feedbacks enviados e a página de onde vieram.</li>
         </ul>
@@ -97,9 +105,9 @@ const secoes: Secao[] = [
           <li>Recibos, declarações e pagamentos.</li>
         </ul>
         <p>O contato de emergência pode ser o dado de outra pessoa. Quem o informa deve avisar essa pessoa.</p>
-        <h3>Lista de espera</h3>
+        <h3>Pedido de convite</h3>
         <ul>
-          <li>E-mail e data de entrada.</li>
+          <li>Nome, e-mail, CRP, cidade, quando informada, e data do pedido.</li>
         </ul>
         <h3>Registros técnicos</h3>
         <p>
@@ -134,7 +142,8 @@ const secoes: Secao[] = [
             <strong>Feedback:</strong> corrigir problemas, melhorar o sistema e atender pedidos.
           </li>
           <li>
-            <strong>Lista de espera:</strong> avisar quando houver acesso para você, com o seu consentimento. Você pode desistir quando quiser.
+            <strong>Pedido de convite:</strong> enviar o convite por e-mail quando houver acesso para você, com o seu
+            consentimento. O CRP ajuda a conferir que o pedido é de uma psicóloga. Você pode desistir quando quiser.
           </li>
           <li>
             <strong>Registros técnicos:</strong> manter o serviço no ar e investigar erros e abusos.
@@ -165,9 +174,16 @@ const secoes: Secao[] = [
             ou enviados passam por lá. Esses servidores podem ficar fora do Brasil.
           </li>
           <li>
-            <strong>Resend:</strong> usada só se o aviso de feedback por e-mail estiver ligado. O aviso leva o nome da
-            psicóloga e o tipo do feedback, sem a mensagem.
+            <strong>Resend:</strong> envia e-mails, quando esses recursos estão ligados: o link de nova senha e a confirmação do
+            e-mail de recuperação, para a psicóloga, e avisos de feedback ou de pedido de encerramento, para quem administra. O
+            aviso de feedback leva o nome da psicóloga e o tipo, sem a mensagem. Nenhum leva dado de paciente.
           </li>
+          {COPIA_AUTOMATICA && (
+            <li>
+              <strong>GitHub:</strong> guarda as cópias de segurança, já criptografadas. O banco passa pela memória de uma máquina
+              dela, fora do Brasil, no momento da cópia. O GitHub não tem a chave que abre as cópias.
+            </li>
+          )}
         </ul>
         <p>
           Também podemos ter de entregar dados por obrigação legal ou ordem judicial. O que a psicóloga compartilha por conta
@@ -186,17 +202,26 @@ const secoes: Secao[] = [
           <li>A conexão com o site usa HTTPS, e o Supabase informa que criptografa os dados guardados.</li>
           <li>Os links de sessão e de formulário têm um código longo e sorteado. O de formulário vence em 30 dias.</li>
           <li>O sistema não envia conteúdo clínico por e-mail.</li>
+          <li>A psicóloga pode ligar a verificação em duas etapas, que pede um código do celular além da senha.</li>
+          {COPIA_AUTOMATICA && (
+            <li>
+              O banco tem cópia de segurança automática, criptografada, guardada por 90 dias fora do banco principal. Mesmo assim, a
+              psicóloga deve baixar os próprios dados com frequência.
+            </li>
+          )}
         </ul>
         <p>É justo dizer também o que ainda não existe:</p>
         <ul>
-          <li>
-            <strong>Não há cópia de segurança automática do banco.</strong> A psicóloga deve baixar os dados com frequência em{" "}
-            <Link href="/app/dados">Seus dados</Link>, dentro do sistema.
-          </li>
+          {!COPIA_AUTOMATICA && (
+            <li>
+              <strong>Não há cópia de segurança automática do banco.</strong> A psicóloga deve baixar os dados com frequência em{" "}
+              <Link href="/app/dados">Seus dados</Link>, dentro do sistema.
+            </li>
+          )}
           <li>
             A criptografia não é de ponta a ponta. Quem administra o banco tem meios técnicos de acessar o que está guardado.
           </li>
-          <li>Não há verificação em duas etapas no login. Use uma senha que você não usa em outro lugar.</li>
+          <li>A verificação em duas etapas é opcional. Sem ela, só a senha protege a conta: use uma que você não usa em outro lugar.</li>
         </ul>
         <p>Nenhum sistema é totalmente seguro. Se notar algo estranho, avise pelo contato desta página.</p>
       </>
@@ -213,15 +238,16 @@ const secoes: Secao[] = [
             botão para apagar o paciente nem o prontuário, por causa do dever de guarda.
           </li>
           <li>
-            <strong>Exclusão da conta:</strong> a psicóloga pede pelo feedback, dentro do sistema. A exclusão apaga do banco a
-            conta e tudo que está nela, inclusive prontuários, e não pode ser desfeita. É preciso baixar os dados antes.
+            <strong>Encerramento da conta:</strong> a psicóloga pede em <Link href="/app/encerrar">Encerrar conta</Link>, dentro
+            do sistema, depois de baixar os dados. O pedido fica registrado e nada é apagado automaticamente. Se a exclusão for
+            feita, ela apaga do banco a conta e tudo que está nela, inclusive prontuários, e não pode ser desfeita.
           </li>
           <li>
             <strong>Depois de encerrar a conta:</strong> prazo de guarda: <Valor de="prazoGuarda" />.
           </li>
           <li>
-            <strong>Lista de espera:</strong> não há exclusão automática. O e-mail fica guardado até ser removido, inclusive a
-            seu pedido.
+            <strong>Pedido de convite:</strong> não há exclusão automática. Os dados ficam guardados até serem removidos,
+            inclusive a seu pedido.
           </li>
         </ul>
         <h3>Prontuário</h3>
@@ -255,7 +281,7 @@ const secoes: Secao[] = [
             <Link href="/app/dados">Seus dados</Link> e faça os outros pedidos pelo feedback.
           </li>
           <li>
-            <strong>Lista de espera:</strong> escreva para <Valor de="email" />.
+            <strong>Quem pediu convite:</strong> escreva para <Valor de="emailSuporte" />.
           </li>
         </ul>
         <p>
@@ -282,7 +308,7 @@ const secoes: Secao[] = [
             <strong>Login:</strong> mantém a conta aberta naquele navegador e é apagado quando a psicóloga toca em Sair.
           </li>
           <li>
-            <strong>Avisos dispensados:</strong> lembra que ela já fechou um aviso do sistema, para não mostrar de novo.
+            <strong>Avisos dispensados:</strong> lembra que ela já fechou um aviso do sistema ou deixou um cadastro para depois.
           </li>
         </ul>
         <p>Não há cookies de anúncio. A medição de visitas das páginas públicas funciona sem cookies.</p>

@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE, brl, whatsappLink } from "@/config/site";
+import { LEGAL } from "@/content/legal";
 import { features, patient, trust, faq, testimonials, type Feature } from "@/content/landing";
 import { Chair } from "@/components/landing/chair";
 import { Faq } from "@/components/landing/faq";
@@ -9,7 +10,8 @@ import { Journey } from "@/components/landing/journey";
 import { MobileMenu } from "@/components/landing/mobile-menu";
 import { WaitingRoom } from "@/components/landing/waiting-room";
 import { WhatsAppFab } from "@/components/landing/whatsapp-fab";
-import { SectionTitle, Signup, StatusTag, buttonClass } from "@/components/landing/ui";
+import { PedirConvite, SectionTitle, StatusTag } from "@/components/landing/ui";
+import { WaitlistForm } from "@/components/landing/waitlist-form";
 import { Medicao } from "@/components/medicao";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -85,7 +87,9 @@ export default function Home() {
                 Agenda, prontuário e financeiro para psicólogas. Já funciona, com entrada por convite, e o essencial é
                 grátis para sempre.
               </p>
-              <Signup />
+              <div>
+                <PedirConvite className="w-full sm:w-auto" />
+              </div>
             </div>
           </section>
           <WaitingRoom />
@@ -199,10 +203,10 @@ export default function Home() {
               Tem uma cadeira vazia para você
             </SectionTitle>
             <p className="mb-7 mt-4 max-w-[48ch] text-lg leading-relaxed">
-              Deixe seu e-mail e avisamos quando chegar a sua vez. Com o acesso, é só definir seus horários e mandar o link
-              para o primeiro paciente.
+              O acesso é só por convite. Deixe seus dados e escrevemos quando chegar a sua vez. Com o acesso, é só definir
+              seus horários e mandar o link para o primeiro paciente.
             </p>
-            <Signup />
+            <WaitlistForm />
           </div>
           <div className="sala mt-10 [--barra:0.55] [--cadeira:170px] lg:-mt-60 lg:[--barra:0.98] lg:[--cadeira:290px]">
             <div className={shell}>
@@ -217,11 +221,11 @@ export default function Home() {
           <p>
             © <CurrentYear /> {SITE.name}. Feita para psicólogas no Brasil.
           </p>
-          <ul className="flex gap-7 font-semibold">
+          <ul className="flex flex-wrap gap-x-7 font-semibold">
             <li><Link href="/privacidade" className="inline-block py-2.5 hover:underline">Privacidade</Link></li>
             <li><Link href="/termos" className="inline-block py-2.5 hover:underline">Termos</Link></li>
-            {SITE.contactEmail && (
-              <li><a href={`mailto:${SITE.contactEmail}`} className="inline-block py-2 hover:underline">Contato</a></li>
+            {LEGAL.emailSuporte && (
+              <li><a href={`mailto:${LEGAL.emailSuporte}`} className="inline-block break-all py-2.5 hover:underline">{LEGAL.emailSuporte}</a></li>
             )}
           </ul>
         </div>
@@ -267,11 +271,7 @@ function Plan({ name, price, per, terms, features: items, big, className }: Plan
           </li>
         ))}
       </ul>
-      {big && (
-        <a href="#lista" className={`${buttonClass} mt-10 w-full sm:w-auto`}>
-          Pedir convite
-        </a>
-      )}
+      <PedirConvite className="mt-10 w-full sm:w-auto" />
     </article>
   );
 }

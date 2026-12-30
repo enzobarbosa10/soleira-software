@@ -1,8 +1,10 @@
 // Entrada do sistema, com link no topo da landing.
-// As contas são criadas por quem administra (npm run acesso), então não há "criar conta" nem "esqueci a senha".
+// As contas são criadas por quem administra (npm run acesso), então não há "criar conta".
+import Link from "next/link";
 import { Suspense } from "react";
 import { entrar } from "@/actions/auth";
 import { Enviar, Formulario } from "@/components/app/formulario";
+import { Suporte } from "@/components/app/suporte";
 import { TelaAcesso } from "@/components/app/tela-acesso";
 import { Campo } from "@/components/app/ui";
 import { destinoSeguro } from "@/lib/seguranca";
@@ -14,7 +16,7 @@ export default function Page({ searchParams }: PageProps<"/login">) {
     <TelaAcesso
       titulo="Entrar"
       subtitulo="Use o usuário e a senha que você recebeu."
-      rodape={<p className="text-ink-soft">Esqueceu a senha? Fale com quem te deu o acesso.</p>}
+      rodape={<Suporte frase="Precisa de ajuda para entrar?" />}
     >
       <Formulario acao={entrar} className="space-y-4">
         <Suspense>
@@ -35,6 +37,9 @@ export default function Page({ searchParams }: PageProps<"/login">) {
           Entrar
         </Enviar>
       </Formulario>
+      <Link href="/esqueci-senha" className="mt-3 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+        Esqueci minha senha
+      </Link>
     </TelaAcesso>
   );
 }

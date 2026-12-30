@@ -1,6 +1,7 @@
 // Textos da landing page. Todos originais: edite à vontade.
 // O acesso é por convite. Recurso novo no ar: mude "available" para true aqui e a página inteira acompanha.
 import { SITE, brl } from "@/config/site";
+import { COPIA_AUTOMATICA } from "@/content/legal";
 
 export type Plan = "free" | "pro";
 
@@ -136,7 +137,9 @@ export const trust = [
   },
   {
     title: "Seus dados saem com você",
-    text: "Baixe uma cópia quando quiser. Ainda não fazemos cópia de segurança automática, então guarde a sua com frequência.",
+    text: COPIA_AUTOMATICA
+      ? "Baixe uma cópia quando quiser. Além dela, o banco tem cópia de segurança automática, criptografada e guardada em outro lugar."
+      : "Baixe uma cópia quando quiser. Ainda não fazemos cópia de segurança automática, então guarde a sua com frequência.",
   },
   {
     title: "Nada vai para inteligência artificial",
@@ -192,7 +195,7 @@ export const testimonials: { text: string; author: string }[] = [];
 export const faq = [
   {
     q: `Já posso usar a ${SITE.name}?`,
-    a: "Sim, com convite. O cadastro ainda não é aberto: deixe seu e-mail na lista e avisamos quando chegar a sua vez. Quem já recebeu usuário e senha entra pelo botão Entrar, no topo da página.",
+    a: "Sim, com convite. O cadastro ainda não é aberto: peça seu convite no fim da página e avisamos quando chegar a sua vez. Quem já recebeu usuário e senha entra pelo botão Entrar, no topo da página.",
   },
   {
     q: "O que já funciona e o que ainda vem?",
@@ -216,7 +219,11 @@ export const faq = [
   },
   {
     q: "Os dados dos meus pacientes ficam seguros?",
-    a: "O banco de dados separa cada conta, a conexão é criptografada e os registros de erro do site não guardam nome nem texto clínico. Dois pontos para você saber: quem administra o sistema tem acesso técnico ao banco, para manter o serviço, e ainda não há cópia de segurança automática. Baixe a sua cópia com frequência.",
+    a: `O banco de dados separa cada conta, a conexão é criptografada e os registros de erro do site não guardam nome nem texto clínico. ${
+      COPIA_AUTOMATICA
+        ? "Há cópia de segurança automática, criptografada e guardada fora do banco principal. Um ponto para você saber: quem administra o sistema tem acesso técnico ao banco, para manter o serviço."
+        : "Dois pontos para você saber: quem administra o sistema tem acesso técnico ao banco, para manter o serviço, e ainda não há cópia de segurança automática."
+    } Baixe a sua cópia com frequência.`,
   },
   {
     q: "Funciona no celular?",
